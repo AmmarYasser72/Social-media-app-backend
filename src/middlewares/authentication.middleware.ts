@@ -1,7 +1,8 @@
 import { NextFunction, Request, Response } from "express";
-import { BadRequestException, NotFoundException, verifyToken } from "../utils";
+import { BadRequestException, ForbiddenException, NotFoundException, verifyToken } from "../utils";
 import { devConfig } from "../config/dev.config";
 import { UserRepository } from "../db";
+import { UserRole } from "../shared";
 
 export const isAuthenticated = async (req: Request, res: Response, next: NextFunction) => {
     const authorization: string = req.headers.authorization as string;
@@ -27,3 +28,8 @@ export const isAuthenticated = async (req: Request, res: Response, next: NextFun
     req.user = userExists;
     next();
 }
+
+export const isAdmin = (req: Request, res: Response, next: NextFunction) => {
+    if (req.user?.role !== UserRole.admin) throw new ForbiddenException("Admin access only");
+    next();
+};
