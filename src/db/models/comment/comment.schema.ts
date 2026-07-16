@@ -16,6 +16,10 @@ export const commentSchema = new Schema<IComment>({
     parentId: Schema.Types.ObjectId,
     content: {
         type: String,
+        required: function(): boolean {
+            return !this.attachments?.length;
+        },
+        trim: true,
     },
     reactions: [reactionSchema],
     attachments: [attachmentSchema]

@@ -11,6 +11,7 @@ class CommentFactory {
         comment.content = createCommentDto.content;
         comment.parentId = parentComment ? parentComment._id : undefined;
         comment.reactions = [];
+        comment.attachments = createCommentDto.attachments || [];
         return comment;
     }
 }

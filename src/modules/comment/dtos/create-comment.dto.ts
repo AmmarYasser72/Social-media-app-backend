@@ -1,3 +1,11 @@
+import { IAttachment } from "../../../shared";
+
 export interface CreateCommentDto {
-    content: string;
+    content?: string;
+    attachments?: IAttachment[];
+}
+
+export interface UpdateCommentDto {
+    content?: string;
+    attachments?: IAttachment[];
 }

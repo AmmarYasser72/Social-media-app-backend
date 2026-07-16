@@ -1,14 +1,25 @@
 import { ObjectId, Types } from "mongoose";
 import { PostRepository, CommentRepository } from "../../db";
-import { IComment, IUser } from "../../shared";
+import { IComment, IUser, PostReaction, UserRole } from "../../shared";
 import CommentFactory from "./comment.factory";
-import { CreateCommentDto } from "./dtos";
-import { BadRequestException, ForbiddenException, NotFoundException, UnauthorizedException } from "../../utils";
+import { CreateCommentDto, UpdateCommentDto } from "./dtos";
+import { BadRequestException, NotFoundException, UnauthorizedException } from "../../utils";
 
 class CommentService {
     private readonly _postRepository = new PostRepository();
     private readonly _commentRepository = new CommentRepository();
     private readonly _commentFactory = new CommentFactory();
+    private readonly _commentPopulate = [
+        { path: "userId", select: "username firstName lastName profilePicture" },
+        { path: "reactions.userId", select: "username firstName lastName profilePicture" },
+        {
+            path: "replies",
+            populate: [
+                { path: "userId", select: "username firstName lastName profilePicture" },
+                { path: "reactions.userId", select: "username firstName lastName profilePicture" },
+            ],
+        },
+    ];
 
     /********************************* Create Comment *********************************/
     createComment = async (createCommentDto: CreateCommentDto, user: IUser, postId: string, commentId: string | undefined) => {
@@ -38,19 +49,55 @@ class CommentService {
         const createdComment = await this._commentRepository.create(comment);
         return createdComment;
     };
+    /********************************* Get Comments By Post *********************************/
+    getCommentsByPostId = async (postId: string) => {
+        if (!Types.ObjectId.isValid(postId)) throw new BadRequestException("Invalid post id");
+
+        const post = await this._postRepository.exists({ _id: postId });
+        if (!post) throw new NotFoundException("Post not found");
+
+        return await this._commentRepository.find({ postId, parentId: { $exists: false } }, {}, {
+            populate: this._commentPopulate,
+            sort: { createdAt: -1 },
+        });
+    };
     /********************************* Get Comment By Id *********************************/
     getCommentById = async (id: string) => {
         // Validate comment id
         if (!Types.ObjectId.isValid(id)) throw new BadRequestException("Invalid comment id");
 
         // Check if comment exists
-        const comment = await this._commentRepository.exists({ _id: id }, {}, { populate: [{ path: "replies" }] });
+        const comment = await this._commentRepository.exists({ _id: id }, {}, { populate: this._commentPopulate });
         if (!comment) throw new NotFoundException("Comment not found");
 
         return comment;
     };
+    /********************************* Toggle Reaction *********************************/
+    toggleReaction = async (commentId: string, userId: string, reaction: PostReaction) => {
+        if (!Types.ObjectId.isValid(commentId)) throw new BadRequestException("Invalid comment id");
+        if (!Types.ObjectId.isValid(userId)) throw new BadRequestException("Invalid user id");
+        if (!reaction) throw new BadRequestException("Reaction type is required");
+
+        const comment = await this._commentRepository.exists({ _id: commentId });
+        if (!comment) throw new NotFoundException("Comment not found");
+
+        const existingUser = comment.reactions.findIndex((item) => item.userId.toString() === userId);
+
+        if (existingUser === -1) {
+            await this._commentRepository.addReaction({ commentId, userId, reaction });
+            return "added";
+        }
+
+        if (comment.reactions[existingUser]?.reaction === reaction) {
+            await this._commentRepository.removeReaction({ commentId, userId, reaction });
+            return "removed";
+        }
+
+        await this._commentRepository.updateReaction({ commentId, userId, reaction });
+        return "updated";
+    };
     /********************************* Update Comment *********************************/
-    updateComment = async (id: string, userId: ObjectId, content: string) => {
+    updateComment = async (id: string, user: IUser, updateCommentDto: UpdateCommentDto) => {
         // Validate comment id
         if (!Types.ObjectId.isValid(id)) throw new BadRequestException("Invalid comment id");
 
@@ -59,17 +106,13 @@ class CommentService {
         if (!comment) throw new NotFoundException("Comment not found");
 
         // Check if the user is the owner of the comment
-        if (comment.userId.toString() !== userId.toString()) throw new UnauthorizedException("You are not authorized to delete this comment");
-
-        // Check if content is provided and different
-        if (!content) throw new BadRequestException("Content is required");
-        if (comment.content == content) throw new BadRequestException("Content is the same as before");
+        if (comment.userId.toString() !== user._id.toString() && user.role !== UserRole.admin) throw new UnauthorizedException("You are not authorized to update this comment");
 
         // Update the comment
-        await this._commentRepository.updateById(new Types.ObjectId(id), { content });
+        await this._commentRepository.updateById(new Types.ObjectId(id), { $set: updateCommentDto });
     };
     /********************************* Delete Comment *********************************/
-    deleteComment = async (id: string, userId: ObjectId) => {
+    deleteComment = async (id: string, user: IUser) => {
         // Validate comment id
         if (!Types.ObjectId.isValid(id)) throw new BadRequestException("Invalid comment id");
 
@@ -78,7 +121,7 @@ class CommentService {
         if (!comment) throw new NotFoundException("Comment not found");
 
         // Check if user is authorized to delete the comment
-        if (comment.userId.toString() !== userId.toString()) throw new UnauthorizedException("You are not authorized to delete this comment");
+        if (comment.userId.toString() !== user._id.toString() && user.role !== UserRole.admin) throw new UnauthorizedException("You are not authorized to delete this comment");
 
         // Delete comment from DB
         await this._commentRepository.deleteById(new Types.ObjectId(id));

@@ -4,7 +4,7 @@ import { IAttachment, IReaction } from "../../shared";
 export class CommentEntity {
     postId!: ObjectId;
     userId!: ObjectId;
-    content!: string;
+    content?: string;
     parentId?: ObjectId;
     reactions!: IReaction[];
     attachments?: IAttachment[];

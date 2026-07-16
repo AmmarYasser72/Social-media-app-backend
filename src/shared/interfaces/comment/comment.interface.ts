@@ -5,7 +5,7 @@ export interface IComment {
     _id: ObjectId;
     postId: ObjectId;
     userId: ObjectId;
-    content: string;
+    content?: string;
     parentId?: ObjectId;
     reactions: IReaction[];
     attachments: IAttachment[];
