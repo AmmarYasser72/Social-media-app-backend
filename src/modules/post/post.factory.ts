@@ -7,6 +7,7 @@ class PostFactory {
         const post = new PostEntity();
         post.userId = user._id;
         post.content = createPostDTO.content;
+        post.attachments = createPostDTO.attachments || [];
         return post;
     }
 }

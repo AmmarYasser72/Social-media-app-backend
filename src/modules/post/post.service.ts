@@ -1,19 +1,103 @@
 import { Types } from "mongoose";
-import { PostRepository } from '../../db';
-import { PostReaction, IPost, IUser } from "../../shared";
+import { CommentRepository, PostRepository, UserRepository } from '../../db';
+import { PostReaction, IPost, IUser, UserRole } from "../../shared";
 import { BadRequestException, NotFoundException, UnauthorizedException } from '../../utils';
-import { CreatePostDTO } from "./post.dto";
+import { CreatePostDTO, UpdatePostDTO } from "./post.dto";
 import PostFactory from './post.factory';
 
 class PostService {
     private readonly _postRepository = new PostRepository();
+    private readonly _commentRepository = new CommentRepository();
+    private readonly _userRepository = new UserRepository();
     private readonly _postFactory = new PostFactory();
+    private readonly _postPopulate = [
+        { path: "userId", select: "username firstName lastName profilePicture" },
+        { path: "reactions.userId", select: "username firstName lastName profilePicture" },
+        {
+            path: "comments",
+            match: { parentId: { $exists: false } },
+            populate: [
+                { path: "userId", select: "username firstName lastName profilePicture" },
+                { path: "replies", populate: { path: "userId", select: "username firstName lastName profilePicture" } },
+            ],
+        },
+    ];
+
+    private normalizeUserIds = (users: any[] = []) => {
+        return users.map((user) => user?._id || user);
+    };
 
     /********************************* Create Post *********************************/
     createPost = async (createPostDTO: CreatePostDTO, user: IUser) => {
         const post = this._postFactory.createPost(createPostDTO, user);
         const createdPost: Partial<IPost> = await this._postRepository.create(post);
         return createdPost;
+    };
+
+    /********************************* Get Posts *********************************/
+    getPosts = async () => {
+        return await this._postRepository.find({}, {}, {
+            populate: this._postPopulate,
+            sort: { createdAt: -1 },
+        });
+    };
+
+    /********************************* Get News Feed *********************************/
+    getNewsFeed = async (user: IUser) => {
+        const friendIds = this.normalizeUserIds(user.friends);
+        const blockedIds = this.normalizeUserIds(user.blocked);
+
+        return await this._postRepository.find({
+            userId: {
+                $in: [user._id, ...friendIds],
+                $nin: blockedIds,
+            },
+        }, {}, {
+            populate: this._postPopulate,
+            sort: { createdAt: -1 },
+        });
+    };
+
+    /********************************* Get Profile Posts *********************************/
+    getProfilePosts = async (profileUserId: string, viewer: IUser) => {
+        if (!Types.ObjectId.isValid(profileUserId)) throw new BadRequestException("Invalid user ID");
+
+        const profileUser = await this._userRepository.exists({ _id: profileUserId });
+        if (!profileUser) throw new NotFoundException("User not found");
+
+        const viewerBlockedIds = this.normalizeUserIds(viewer.blocked).map((id) => id.toString());
+        const profileBlockedIds = this.normalizeUserIds(profileUser.blocked).map((id) => id.toString());
+        if (viewerBlockedIds.includes(profileUserId) || profileBlockedIds.includes(viewer._id.toString())) {
+            throw new UnauthorizedException("You are not authorized to view this profile");
+        }
+
+        return await this._postRepository.find({ userId: profileUserId }, {}, {
+            populate: this._postPopulate,
+            sort: { createdAt: -1 },
+        });
+    };
+
+    /********************************* Get Dashboard *********************************/
+    getDashboard = async () => {
+        const [usersCount, postsCount, commentsCount, latestPosts] = await Promise.all([
+            this._userRepository.countDocuments(),
+            this._postRepository.countDocuments(),
+            this._commentRepository.countDocuments(),
+            this._postRepository.find({}, {}, {
+                populate: this._postPopulate,
+                sort: { createdAt: -1 },
+                limit: 10,
+            }),
+        ]);
+
+        return {
+            totals: {
+                users: usersCount,
+                posts: postsCount,
+                comments: commentsCount,
+            },
+            latestPosts,
+        };
     };
 
     /********************************* Get Post *********************************/
@@ -24,11 +108,7 @@ class PostService {
             postId,
             {},
             {
-                populate: [
-                    { path: "userId", select: "username firstName lastName" },
-                    { path: "reactions.userId", select: "username firstName lastName" },
-                    { path: "comments", match: { parentsId: null } },
-                ],
+                populate: this._postPopulate,
             },
         );
         if (!post) throw new NotFoundException("Post not found");
@@ -68,7 +148,7 @@ class PostService {
     };
 
     /********************************* Update Post *********************************/
-    updatePost = async (postId: string, userId: string, content: string) => {
+    updatePost = async (postId: string, user: IUser, updatePostDTO: UpdatePostDTO) => {
         // Validate post id
         if (!Types.ObjectId.isValid(postId)) throw new BadRequestException("Invalid post id");
 
@@ -77,14 +157,10 @@ class PostService {
         if (!post) throw new NotFoundException("Post not found");
 
         // Check if the user is the owner of the post
-        if (post.userId.toString() !== userId.toString()) throw new UnauthorizedException("You are not authorized to delete this post");
-
-        // Check if content is provided and different
-        if (!content) throw new BadRequestException("Content is required");
-        if (post.content == content) throw new BadRequestException("Content is the same as before");
+        if (post.userId.toString() !== user._id.toString() && user.role !== UserRole.admin) throw new UnauthorizedException("You are not authorized to update this post");
 
         // Update the post
-        await this._postRepository.updateById(new Types.ObjectId(postId), { content });
+        await this._postRepository.updateById(new Types.ObjectId(postId), { $set: updatePostDTO });
     };
 
     /********************************* Delete Post *********************************/
