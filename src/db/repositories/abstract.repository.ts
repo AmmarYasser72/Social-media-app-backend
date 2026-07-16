@@ -1,4 +1,4 @@
-import { HydratedDocument, Model, MongooseUpdateQueryOptions, Types, ProjectionType, QueryOptions, RootFilterQuery, UpdateQuery, UpdateWriteOpResult } from "mongoose";
+import { FilterQuery, HydratedDocument, Model, MongooseUpdateQueryOptions, ProjectionType, QueryOptions, RootFilterQuery, Types, UpdateQuery, UpdateWriteOpResult } from "mongoose";
 
 export abstract class AbstractRepository<T> {
     constructor(protected readonly model: Model<T>) {}
@@ -9,6 +9,12 @@ export abstract class AbstractRepository<T> {
     async findOne (filter: RootFilterQuery<T>, select?: ProjectionType<T>, options?: QueryOptions<T>): Promise<HydratedDocument<T> | null> {
         return await this.model.findOne(filter, select, options);
     }
+    async find (filter: FilterQuery<T> = {}, select?: ProjectionType<T>, options?: QueryOptions<T>): Promise<HydratedDocument<T>[]> {
+        return await this.model.find(filter, select, options);
+    }
+    async countDocuments (filter: FilterQuery<T> = {}): Promise<number> {
+        return await this.model.countDocuments(filter);
+    }
     async exists (filter: RootFilterQuery<T>, select?: ProjectionType<T>, options?: QueryOptions<T>): Promise<HydratedDocument<T> | null> {
         return await this.model.findOne(filter, select, options);
     }
@@ -18,7 +24,7 @@ export abstract class AbstractRepository<T> {
     async updateOne (filter: RootFilterQuery<T>, update: UpdateQuery<T>, options?: MongooseUpdateQueryOptions): Promise<UpdateWriteOpResult | null> {
         return await this.model.updateOne(filter, update, options);
     }
-    async updateById (id: Types.ObjectId, update: UpdateQuery<T>, options?: QueryOptions): Promise<UpdateWriteOpResult | null> {
+    async updateById (id: Types.ObjectId, update: UpdateQuery<T>, options?: QueryOptions): Promise<HydratedDocument<T> | null> {
         return await this.model.findByIdAndUpdate(id, update, options);
     }
     async deleteOne (filter: RootFilterQuery<T>) {
