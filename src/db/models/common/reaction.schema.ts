@@ -8,8 +8,8 @@ export const reactionSchema = new Schema({
         required: true
     },
     reaction: {
-        type: Number,
-        enum: PostReaction,
+        type: String,
+        enum: Object.values(PostReaction),
         default: PostReaction.like
     }
 }, { timestamps: true });

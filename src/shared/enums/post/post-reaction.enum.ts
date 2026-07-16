@@ -1,9 +1,9 @@
 export enum PostReaction {
-    like,
-    love,
-    care,
-    haha,
-    wow,
-    sad,
-    angry
+    like = "like",
+    love = "love",
+    care = "care",
+    haha = "haha",
+    wow = "wow",
+    sad = "sad",
+    angry = "angry",
 }
