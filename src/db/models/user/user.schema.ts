@@ -14,6 +14,7 @@ const cleanupUserReferences = async (query: any, userId: unknown) => {
 const softDeleteUserChildren = async (query: any, userId: unknown, deletedAt: Date) => {
     const Post = getRegisteredModel(query, "Post");
     const Comment = getRegisteredModel(query, "Comment");
+    const Story = getRegisteredModel(query, "Story");
 
     if (Post) {
         const posts = await Post.find({ userId, isDeleted: { $ne: true } }).select("_id");
@@ -28,11 +29,14 @@ const softDeleteUserChildren = async (query: any, userId: unknown, deletedAt: Da
             await Comment.findOneAndUpdate({ _id: comment._id }, { $set: { isDeleted: true, deletedAt } });
         }
     }
+
+    if (Story) await Story.updateMany({ userId, isDeleted: { $ne: true } }, { $set: { isDeleted: true, deletedAt } });
 };
 
 const hardDeleteUserChildren = async (query: any, userId: unknown) => {
     const Post = getRegisteredModel(query, "Post");
     const Comment = getRegisteredModel(query, "Comment");
+    const Story = getRegisteredModel(query, "Story");
 
     if (Post) {
         const posts = await Post.find({ userId }).select("_id");
@@ -47,6 +51,8 @@ const hardDeleteUserChildren = async (query: any, userId: unknown) => {
             await Comment.deleteOne({ _id: comment._id });
         }
     }
+
+    if (Story) await Story.deleteMany({ userId });
 };
 
 export const userSchema = new Schema<IUser>(

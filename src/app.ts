@@ -1,7 +1,7 @@
 import express from "express";
 import { apiLimiter, errorHandler, notFound, unifyResponse } from "./middlewares";
 import helmet from "helmet";
-import { authRouter, commentRouter, postRouter, userRouter } from "./modules";
+import { authRouter, commentRouter, postRouter, storyRouter, userRouter } from "./modules";
 import { connectDB } from "./db";
 import cors from "cors";
 
@@ -28,6 +28,7 @@ const bootstrap = (): express.Application => {
     app.use("/user", userRouter);
     app.use("/post", postRouter);
     app.use("/comment", commentRouter);
+    app.use("/story", storyRouter);
 
     // Handle 404 - Keep this as the last route
     app.use("{/*demo}", notFound);

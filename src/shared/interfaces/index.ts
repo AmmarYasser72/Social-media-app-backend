@@ -11,5 +11,6 @@ declare global {
 export * from "./user";
 export * from "./post";
 export * from "./comment";
+export * from "./story";
 export * from "./shared";
 export * from "./request";
