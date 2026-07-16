@@ -268,18 +268,6 @@ Cascade rules:
 | Story | Deletes only that story |
 | Notification | Deletes only that notification |
 
-## FCM Notifications
-
-FCM is optional. If Firebase env values are empty, notifications are still saved, but push delivery is skipped safely.
-
-Get these values from Firebase Console -> Project Settings -> Service Accounts -> Generate New Private Key:
-
-```env
-FCM_PROJECT_ID=project_id
-FCM_CLIENT_EMAIL=client_email
-FCM_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
-```
-
 ## Postman Testing Order
 
 1. `GET /health`
