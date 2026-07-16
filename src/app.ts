@@ -5,7 +5,7 @@ import { authRouter, commentRouter, notificationRouter, postRouter, storyRouter,
 import { connectDB } from "./db";
 import cors from "cors";
 
-const bootstrap = (): express.Application => {
+const bootstrap = async (): Promise<express.Application> => {
     const app: express.Application = express();
     app.use(express.json());
 
@@ -15,7 +15,7 @@ const bootstrap = (): express.Application => {
     app.use(helmet());
 
     // Connect to Database
-    connectDB();
+    await connectDB();
 
     // Unifying response middleware
     app.use(unifyResponse)
@@ -24,6 +24,9 @@ const bootstrap = (): express.Application => {
     app.use(cors({ origin: "*" }));
 
     // Define routes for its corresponding router of each module
+    app.get("/health", (req, res) => {
+        res.status(200).json({ status: "ok", uptime: process.uptime(), timestamp: new Date().toISOString() });
+    });
     app.use("/auth", authRouter);
     app.use("/user", userRouter);
     app.use("/post", postRouter);
