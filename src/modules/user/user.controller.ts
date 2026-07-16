@@ -2,10 +2,26 @@ import { Request, Response } from "express";
 import UserService from "./user.service";
 
 class UserController {
+    /********************************* Get Users *********************************/
+    getUsers = async (req: Request, res: Response) => {
+        const users = await UserService.getUsers();
+        res.status(200).json({ users });
+    };
     /********************************* Get Profile *********************************/
     getProfile = async (req: Request, res: Response) => {
         const user = req.user;
         res.status(200).json({ user });
+    };
+    /********************************* Get User By Id *********************************/
+    getUserById = async (req: Request, res: Response) => {
+        const { userId } = req.params;
+        const user = await UserService.getUserById(userId!);
+        res.status(200).json({ user });
+    };
+    /********************************* Update Profile *********************************/
+    updateProfile = async (req: Request, res: Response) => {
+        const user = await UserService.updateProfile(req.user!._id, req.body);
+        res.status(200).json({ message: "Profile updated successfully", user });
     };
     /********************************* Add Friend *********************************/
     sendFriendRequest = async (req: Request, res: Response) => {
@@ -22,8 +38,8 @@ class UserController {
     /********************************* Reject Friend Request *********************************/
     rejectFriendRequest = async (req: Request, res: Response) => {
         const { requestId } = req.params;
-        await UserService.acceptFriendRequest(requestId!);
-        res.status(200).json({ message: "Friend request accepted" });
+        await UserService.rejectFriendRequest(requestId!);
+        res.status(200).json({ message: "Friend request rejected" });
     };
     /********************************* Remove Friend *********************************/
     removeFriend = async (req: Request, res: Response) => {

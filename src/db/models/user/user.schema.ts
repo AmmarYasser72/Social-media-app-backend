@@ -24,12 +24,18 @@ export const userSchema = new Schema<IUser>(
         age: {
             type: Number,
         },
+        bio: {
+            type: String,
+            trim: true,
+            maxlength: 160,
+        },
         gender: {
             type: Number,
             enum: UserGender,
             default: UserGender.male,
         },
         profilePicture: String,
+        coverPicture: String,
         role: {
             type: Number,
             enum: UserRole,

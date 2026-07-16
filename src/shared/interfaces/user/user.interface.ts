@@ -10,7 +10,9 @@ export interface IUser {
     password: string;
     age?: number;
     gender?: UserGender;
+    bio?: string;
     profilePicture?: string;
+    coverPicture?: string;
     role: UserRole;
     provider: UserProvider;
     confirmed: boolean;

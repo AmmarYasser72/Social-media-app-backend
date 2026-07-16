@@ -1,11 +1,72 @@
 import { ObjectId, Types } from "mongoose";
 import { BadRequestException, NotFoundException } from "../../utils";
 import { UserRepository, UserRequestRepository } from "../../db";
-import { UserRequestStatus, UserRequestType } from "../../shared";
+import { IUser, UserGender, UserRequestStatus, UserRequestType } from "../../shared";
+
+type UpdateProfileDTO = Partial<Pick<IUser, "age" | "bio" | "coverPicture" | "gender" | "profilePicture">> & {
+    username?: string;
+};
 
 class UserService {
     private readonly _userRepository = new UserRepository();
     private readonly _userRequestRepository = new UserRequestRepository();
+    private readonly _safeUserProjection = "-password -otp -otpExpiration";
+
+    /********************************* Get Users *********************************/
+    getUsers = async () => {
+        return await this._userRepository.find({}, this._safeUserProjection, {
+            populate: [
+                { path: "friends", select: "username firstName lastName profilePicture" },
+                { path: "blocked", select: "username firstName lastName profilePicture" },
+            ],
+            sort: { createdAt: -1 },
+        });
+    };
+
+    /********************************* Get User By Id *********************************/
+    getUserById = async (userId: string) => {
+        if (!Types.ObjectId.isValid(userId)) throw new BadRequestException("Invalid user ID");
+
+        const user = await this._userRepository.findById(userId, this._safeUserProjection, {
+            populate: [
+                { path: "friends", select: "username firstName lastName profilePicture" },
+                { path: "blocked", select: "username firstName lastName profilePicture" },
+            ],
+        });
+        if (!user) throw new NotFoundException("User not found");
+
+        return user;
+    };
+
+    /********************************* Update Profile *********************************/
+    updateProfile = async (userId: ObjectId, updateProfileDTO: UpdateProfileDTO) => {
+        const updateData: Partial<IUser> = {
+            age: updateProfileDTO.age,
+            bio: updateProfileDTO.bio,
+            coverPicture: updateProfileDTO.coverPicture,
+            gender: updateProfileDTO.gender as UserGender,
+            profilePicture: updateProfileDTO.profilePicture,
+        };
+
+        if (updateProfileDTO.username) {
+            const [firstName, ...lastNameParts] = updateProfileDTO.username.trim().split(" ");
+            updateData.firstName = firstName;
+            updateData.lastName = lastNameParts.join(" ");
+        }
+
+        Object.keys(updateData).forEach((key) => {
+            if (updateData[key as keyof IUser] === undefined) delete updateData[key as keyof IUser];
+        });
+
+        const user = await this._userRepository.updateById(new Types.ObjectId(userId.toString()), { $set: updateData }, {
+            new: true,
+            projection: this._safeUserProjection,
+        });
+        if (!user) throw new NotFoundException("User not found");
+
+        return user;
+    };
+
     /********************************* Add Friend *********************************/
     sendFriendRequest = async (userId: ObjectId, friendId: string) => {
         // Validate friend id
