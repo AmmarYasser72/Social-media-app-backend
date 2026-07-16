@@ -34,6 +34,16 @@ class UserController {
         await UserService.hardDeleteUser(userId!);
         res.status(200).json({ message: "User hard deleted successfully" });
     };
+    /********************************* Add FCM Token *********************************/
+    addFcmToken = async (req: Request, res: Response) => {
+        await UserService.addFcmToken(req.user!._id, req.body.token);
+        res.status(200).json({ message: "FCM token added successfully" });
+    };
+    /********************************* Remove FCM Token *********************************/
+    removeFcmToken = async (req: Request, res: Response) => {
+        await UserService.removeFcmToken(req.user!._id, req.body.token);
+        res.status(200).json({ message: "FCM token removed successfully" });
+    };
     /********************************* Add Friend *********************************/
     sendFriendRequest = async (req: Request, res: Response) => {
         const { friendId } = req.params;

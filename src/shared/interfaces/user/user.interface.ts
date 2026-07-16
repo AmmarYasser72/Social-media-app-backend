@@ -24,4 +24,5 @@ export interface IUser {
     otpExpiration?: Date;
     friends: ObjectId[];
     blocked: ObjectId[];
+    fcmTokens: string[];
 }

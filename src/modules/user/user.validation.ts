@@ -21,3 +21,9 @@ export const updateProfileSchema = {
         message: "At least one field is required",
     }),
 };
+
+export const fcmTokenSchema = {
+    body: z.object({
+        token: z.string().min(10, "FCM token is required").trim(),
+    }).strict(),
+};

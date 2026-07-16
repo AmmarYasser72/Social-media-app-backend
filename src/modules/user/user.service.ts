@@ -84,6 +84,16 @@ class UserService {
         await this._userRepository.deleteById(new Types.ObjectId(userId));
     };
 
+    /********************************* Add FCM Token *********************************/
+    addFcmToken = async (userId: ObjectId, token: string) => {
+        await this._userRepository.updateById(new Types.ObjectId(userId.toString()), { $addToSet: { fcmTokens: token } });
+    };
+
+    /********************************* Remove FCM Token *********************************/
+    removeFcmToken = async (userId: ObjectId, token: string) => {
+        await this._userRepository.updateById(new Types.ObjectId(userId.toString()), { $pull: { fcmTokens: token } });
+    };
+
     /********************************* Add Friend *********************************/
     sendFriendRequest = async (userId: ObjectId, friendId: string) => {
         // Validate friend id

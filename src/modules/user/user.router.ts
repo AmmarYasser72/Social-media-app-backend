@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { isAdmin, isAuthenticated, validation } from "../../middlewares";
 import UserController from "./user.controller";
-import { updateProfileSchema, userIdParamSchema } from "./user.validation";
+import { fcmTokenSchema, updateProfileSchema, userIdParamSchema } from "./user.validation";
 
 const router = Router({ caseSensitive: true, strict: true });
 
@@ -9,6 +9,8 @@ router.get("/", isAuthenticated, isAdmin, UserController.getUsers);
 router.get("/profile", isAuthenticated, UserController.getProfile);
 router.patch("/profile", isAuthenticated, validation(updateProfileSchema), UserController.updateProfile);
 router.delete("/profile", isAuthenticated, UserController.deleteProfile);
+router.patch("/fcm-token", isAuthenticated, validation(fcmTokenSchema), UserController.addFcmToken);
+router.delete("/fcm-token", isAuthenticated, validation(fcmTokenSchema), UserController.removeFcmToken);
 router.patch("/send-friend-request/:friendId", isAuthenticated, UserController.sendFriendRequest);
 router.patch("/accept-friend-request/:requestId", isAuthenticated, UserController.acceptFriendRequest);
 router.patch("/reject-friend-request/:requestId", isAuthenticated, UserController.rejectFriendRequest);

@@ -15,6 +15,7 @@ const softDeleteUserChildren = async (query: any, userId: unknown, deletedAt: Da
     const Post = getRegisteredModel(query, "Post");
     const Comment = getRegisteredModel(query, "Comment");
     const Story = getRegisteredModel(query, "Story");
+    const Notification = getRegisteredModel(query, "Notification");
 
     if (Post) {
         const posts = await Post.find({ userId, isDeleted: { $ne: true } }).select("_id");
@@ -31,12 +32,19 @@ const softDeleteUserChildren = async (query: any, userId: unknown, deletedAt: Da
     }
 
     if (Story) await Story.updateMany({ userId, isDeleted: { $ne: true } }, { $set: { isDeleted: true, deletedAt } });
+    if (Notification) {
+        await Notification.updateMany(
+            { $or: [{ createdBy: userId }, { recipientId: userId }], isDeleted: { $ne: true } },
+            { $set: { isDeleted: true, deletedAt } },
+        );
+    }
 };
 
 const hardDeleteUserChildren = async (query: any, userId: unknown) => {
     const Post = getRegisteredModel(query, "Post");
     const Comment = getRegisteredModel(query, "Comment");
     const Story = getRegisteredModel(query, "Story");
+    const Notification = getRegisteredModel(query, "Notification");
 
     if (Post) {
         const posts = await Post.find({ userId }).select("_id");
@@ -53,6 +61,7 @@ const hardDeleteUserChildren = async (query: any, userId: unknown) => {
     }
 
     if (Story) await Story.deleteMany({ userId });
+    if (Notification) await Notification.deleteMany({ $or: [{ createdBy: userId }, { recipientId: userId }] });
 };
 
 export const userSchema = new Schema<IUser>(
@@ -113,6 +122,9 @@ export const userSchema = new Schema<IUser>(
         blocked: [{
             type: Schema.Types.ObjectId,
             ref: 'User',
+        }],
+        fcmTokens: [{
+            type: String,
         }],
         isDeleted: {
             type: Boolean,
