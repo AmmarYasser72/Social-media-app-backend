@@ -14,7 +14,7 @@ class UserService {
 
     /********************************* Get Users *********************************/
     getUsers = async () => {
-        return await this._userRepository.find({}, this._safeUserProjection, {
+        return await this._userRepository.find({ isDeleted: { $ne: true } }, this._safeUserProjection, {
             populate: [
                 { path: "friends", select: "username firstName lastName profilePicture" },
                 { path: "blocked", select: "username firstName lastName profilePicture" },
@@ -27,7 +27,7 @@ class UserService {
     getUserById = async (userId: string) => {
         if (!Types.ObjectId.isValid(userId)) throw new BadRequestException("Invalid user ID");
 
-        const user = await this._userRepository.findById(userId, this._safeUserProjection, {
+        const user = await this._userRepository.findOne({ _id: userId, isDeleted: { $ne: true } }, this._safeUserProjection, {
             populate: [
                 { path: "friends", select: "username firstName lastName profilePicture" },
                 { path: "blocked", select: "username firstName lastName profilePicture" },
@@ -74,7 +74,7 @@ class UserService {
         // Handle self request case
         if (userId.toString() === friendId) throw new BadRequestException("Cannot add yourself as a friend");
         // Check if friend exists
-        if (!(await this._userRepository.exists({ _id: friendId }))) throw new NotFoundException("User not found");
+        if (!(await this._userRepository.exists({ _id: friendId, isDeleted: { $ne: true } }))) throw new NotFoundException("User not found");
         // Check if users are already friends
         if (await this._userRepository.exists({ _id: userId, friends: friendId })) throw new BadRequestException("User is already your friend");
         // Check if user has blocked the friendId
@@ -132,7 +132,7 @@ class UserService {
         // Validate friend id
         if (!Types.ObjectId.isValid(friendId)) throw new BadRequestException("Invalid friend ID");
         // Check if friend exists
-        if (!(await this._userRepository.exists({ _id: friendId }))) throw new NotFoundException("User not found");
+        if (!(await this._userRepository.exists({ _id: friendId, isDeleted: { $ne: true } }))) throw new NotFoundException("User not found");
         // Check if users are friends
         if (!(await this._userRepository.exists({ _id: userId, friends: friendId }))) throw new BadRequestException("User is not your friend");
 
@@ -146,7 +146,7 @@ class UserService {
         // Validate friend id
         if (!Types.ObjectId.isValid(blockedId)) throw new BadRequestException("Invalid user ID");
         // Check if blocked user exists
-        if (!(await this._userRepository.exists({ _id: blockedId }))) throw new NotFoundException("User not found");
+        if (!(await this._userRepository.exists({ _id: blockedId, isDeleted: { $ne: true } }))) throw new NotFoundException("User not found");
 
         // Remove blocked user from user's friends list if they are friends
         if (await this._userRepository.exists({ _id: userId, friends: blockedId })) {
@@ -162,7 +162,7 @@ class UserService {
         // Validate friend id
         if (!Types.ObjectId.isValid(blockedId)) throw new BadRequestException("Invalid user ID");
         // Check if blocked user exists
-        if (!(await this._userRepository.exists({ _id: blockedId }))) throw new NotFoundException("User not found");
+        if (!(await this._userRepository.exists({ _id: blockedId, isDeleted: { $ne: true } }))) throw new NotFoundException("User not found");
         // Check if user has blocked the blockedId
         if (!(await this._userRepository.exists({ _id: userId, blocked: blockedId }))) throw new BadRequestException("User is not blocked");
 

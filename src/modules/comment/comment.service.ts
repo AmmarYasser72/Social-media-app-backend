@@ -14,6 +14,7 @@ class CommentService {
         { path: "reactions.userId", select: "username firstName lastName profilePicture" },
         {
             path: "replies",
+            match: { isDeleted: { $ne: true } },
             populate: [
                 { path: "userId", select: "username firstName lastName profilePicture" },
                 { path: "reactions.userId", select: "username firstName lastName profilePicture" },
@@ -27,7 +28,7 @@ class CommentService {
         if (!Types.ObjectId.isValid(postId)) throw new BadRequestException("Invalid post id");
 
         // Check if post exists
-        const post = await this._postRepository.exists({ _id: postId });
+        const post = await this._postRepository.exists({ _id: postId, isDeleted: { $ne: true } });
         if (!post) throw new NotFoundException("Post not found");
 
         // Check if commentId is provided (reply to comment), if provided check if comment exists
@@ -36,7 +37,7 @@ class CommentService {
             // Validate parent comment id
             if (!Types.ObjectId.isValid(commentId)) throw new BadRequestException("Invalid comment id");
             // Check if parent comment exists
-            parentComment = await this._commentRepository.exists({ _id: commentId });
+            parentComment = await this._commentRepository.exists({ _id: commentId, isDeleted: { $ne: true } });
             if (!parentComment) throw new NotFoundException("Parent comment not found");
             // Ensure the parent comment belongs to the same post
             if (parentComment.postId.toString() !== postId) throw new BadRequestException("Parent comment does not belong to the specified post");
@@ -53,10 +54,10 @@ class CommentService {
     getCommentsByPostId = async (postId: string) => {
         if (!Types.ObjectId.isValid(postId)) throw new BadRequestException("Invalid post id");
 
-        const post = await this._postRepository.exists({ _id: postId });
+        const post = await this._postRepository.exists({ _id: postId, isDeleted: { $ne: true } });
         if (!post) throw new NotFoundException("Post not found");
 
-        return await this._commentRepository.find({ postId, parentId: { $exists: false } }, {}, {
+        return await this._commentRepository.find({ postId, parentId: { $exists: false }, isDeleted: { $ne: true } }, {}, {
             populate: this._commentPopulate,
             sort: { createdAt: -1 },
         });
@@ -67,7 +68,7 @@ class CommentService {
         if (!Types.ObjectId.isValid(id)) throw new BadRequestException("Invalid comment id");
 
         // Check if comment exists
-        const comment = await this._commentRepository.exists({ _id: id }, {}, { populate: this._commentPopulate });
+        const comment = await this._commentRepository.exists({ _id: id, isDeleted: { $ne: true } }, {}, { populate: this._commentPopulate });
         if (!comment) throw new NotFoundException("Comment not found");
 
         return comment;
@@ -78,7 +79,7 @@ class CommentService {
         if (!Types.ObjectId.isValid(userId)) throw new BadRequestException("Invalid user id");
         if (!reaction) throw new BadRequestException("Reaction type is required");
 
-        const comment = await this._commentRepository.exists({ _id: commentId });
+        const comment = await this._commentRepository.exists({ _id: commentId, isDeleted: { $ne: true } });
         if (!comment) throw new NotFoundException("Comment not found");
 
         const existingUser = comment.reactions.findIndex((item) => item.userId.toString() === userId);
@@ -102,7 +103,7 @@ class CommentService {
         if (!Types.ObjectId.isValid(id)) throw new BadRequestException("Invalid comment id");
 
         // Check if comment exists
-        const comment = await this._commentRepository.exists({ _id: id });
+        const comment = await this._commentRepository.exists({ _id: id, isDeleted: { $ne: true } });
         if (!comment) throw new NotFoundException("Comment not found");
 
         // Check if the user is the owner of the comment
@@ -117,7 +118,7 @@ class CommentService {
         if (!Types.ObjectId.isValid(id)) throw new BadRequestException("Invalid comment id");
 
         // Check if comment exists
-        const comment = await this._commentRepository.exists({ _id: id });
+        const comment = await this._commentRepository.exists({ _id: id, isDeleted: { $ne: true } });
         if (!comment) throw new NotFoundException("Comment not found");
 
         // Check if user is authorized to delete the comment

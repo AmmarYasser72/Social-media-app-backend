@@ -21,7 +21,13 @@ export const postSchema = new Schema<IPost>({
     },
     reactions: {
         type: [reactionSchema],
-    }
+    },
+    isDeleted: {
+        type: Boolean,
+        default: false,
+        index: true,
+    },
+    deletedAt: Date,
 }, { timestamps: true, toJSON: { virtuals: true }, toObject: { virtuals: true } });
 
 postSchema.virtual("comments", {

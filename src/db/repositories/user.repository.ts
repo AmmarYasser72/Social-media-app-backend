@@ -11,7 +11,7 @@ export class UserRepository extends AbstractRepository<IUser> {
     }
 
     async getAllUsers(): Promise<HydratedDocument<IUser>[]> {
-        const users: HydratedDocument<IUser>[] = await this.model.find();
+        const users: HydratedDocument<IUser>[] = await this.model.find({ isDeleted: { $ne: true } });
         if (!users) throw new InternalServerException("Failed to get users");
         return users;
     }

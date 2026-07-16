@@ -20,7 +20,7 @@ class AuthProvider {
     static async checkOtp({ email, otp }: { email: string; otp: string }): Promise<void> {
         const _userRepository = new UserRepository();
         // Get user by email
-        const user = await _userRepository.findOne({ email });
+        const user = await _userRepository.findOne({ email, isDeleted: { $ne: true } });
         // Handle user not found
         if (!user) throw new NotFoundException("User not found");
         // Handle already verified email

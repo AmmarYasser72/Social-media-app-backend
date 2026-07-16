@@ -9,4 +9,6 @@ export interface IComment {
     parentId?: ObjectId;
     reactions: IReaction[];
     attachments: IAttachment[];
+    isDeleted: boolean;
+    deletedAt?: Date;
 }

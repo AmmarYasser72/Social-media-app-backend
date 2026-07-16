@@ -16,6 +16,8 @@ export interface IUser {
     role: UserRole;
     provider: UserProvider;
     confirmed: boolean;
+    isDeleted: boolean;
+    deletedAt?: Date;
     createdAt: Date;
     updatedAt: Date;
     otp?: string;

@@ -13,7 +13,7 @@ class AuthService {
     /********************************* Register *********************************/
     register = async (registerDTO: RegisterDTO) => {
         // Handle existing email
-        if (await this._userRepository.exists({ email: registerDTO.email })) throw new ConflictException("Email already exists");
+        if (await this._userRepository.exists({ email: registerDTO.email, isDeleted: { $ne: true } })) throw new ConflictException("Email already exists");
         // Handle password mismatch
         if (registerDTO.password !== registerDTO.confirmPassword) throw new BadRequestException("Passwords do not match");
 
@@ -45,7 +45,7 @@ class AuthService {
     /********************************* Login *********************************/
     login = async (loginDTO: LoginDTO) => {
         // Get user by email
-        const user = await this._userRepository.exists({ email: loginDTO.email });
+        const user = await this._userRepository.exists({ email: loginDTO.email, isDeleted: { $ne: true } });
 
         // Handle user not found
         if (!user) throw new NotFoundException("User not found");

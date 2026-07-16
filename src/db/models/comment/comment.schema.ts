@@ -22,7 +22,13 @@ export const commentSchema = new Schema<IComment>({
         trim: true,
     },
     reactions: [reactionSchema],
-    attachments: [attachmentSchema]
+    attachments: [attachmentSchema],
+    isDeleted: {
+        type: Boolean,
+        default: false,
+        index: true,
+    },
+    deletedAt: Date,
 }, { toJSON: { virtuals: true }, toObject: { virtuals: true }, timestamps: true });
 
 commentSchema.virtual("replies", {

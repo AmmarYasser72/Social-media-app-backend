@@ -7,6 +7,8 @@ export interface IPost {
     content?: string;
     attachments?: IAttachment[];
     reactions: IReaction[];
+    isDeleted: boolean;
+    deletedAt?: Date;
     createdAt: Date;
     updatedAt: Date;
 }

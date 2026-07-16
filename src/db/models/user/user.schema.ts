@@ -59,7 +59,13 @@ export const userSchema = new Schema<IUser>(
         blocked: [{
             type: Schema.Types.ObjectId,
             ref: 'User',
-        }]
+        }],
+        isDeleted: {
+            type: Boolean,
+            default: false,
+            index: true,
+        },
+        deletedAt: Date,
     },
     {
         timestamps: true,
