@@ -1,6 +1,21 @@
 import { Schema } from "mongoose";
 import { IComment } from "../../../shared";
-import { attachmentSchema, reactionSchema } from "../common";
+import { attachmentSchema, getSoftDeletedAt, isSoftDeleteUpdate, reactionSchema } from "../common";
+
+const softDeleteReplies = async (model: any, parentId: unknown, deletedAt: Date) => {
+    const replies = await model.find({ parentId, isDeleted: { $ne: true } }).select("_id");
+    for (const reply of replies) {
+        await model.updateOne({ _id: reply._id }, { $set: { isDeleted: true, deletedAt } });
+        await softDeleteReplies(model, reply._id, deletedAt);
+    }
+};
+
+const hardDeleteReplies = async (model: any, parentId: unknown) => {
+    const replies = await model.find({ parentId }).select("_id");
+    for (const reply of replies) {
+        await model.deleteOne({ _id: reply._id });
+    }
+};
 
 export const commentSchema = new Schema<IComment>({
     userId: {
@@ -36,13 +51,18 @@ commentSchema.virtual("replies", {
     localField: "_id",
     foreignField: "parentId"
 });
-commentSchema.pre("deleteOne", async function (next) {
+
+commentSchema.pre("findOneAndUpdate", async function (next) {
+    if (!isSoftDeleteUpdate(this.getUpdate())) return next();
+
+    const comment = await this.model.findOne(this.getFilter()).select("_id");
+    if (comment) await softDeleteReplies(this.model, comment._id, getSoftDeletedAt(this.getUpdate()));
+
+    next();
+});
+
+commentSchema.pre("deleteOne", { query: true, document: false }, async function (next) {
     const filter = typeof this.getFilter == "function" ? this.getFilter() : {};
-    const replies = await this.model.find({ parentId: filter._id });
-    if (replies.length) {
-        for (const reply of replies) {
-            await this.model.deleteOne({ _id: reply._id});
-        }
-    }
+    await hardDeleteReplies(this.model, filter._id);
     next();
 });

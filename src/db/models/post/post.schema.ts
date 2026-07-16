@@ -1,6 +1,6 @@
 import { Schema } from "mongoose";
 import { IPost } from "../../../shared";
-import { attachmentSchema, reactionSchema } from "../common";
+import { attachmentSchema, getSoftDeletedAt, isSoftDeleteUpdate, reactionSchema } from "../common";
 import { Comment } from "../comment";
 
 export const postSchema = new Schema<IPost>({
@@ -36,7 +36,22 @@ postSchema.virtual("comments", {
     foreignField: "postId"
 });
 
-postSchema.pre("deleteOne", async function (next) {
+postSchema.pre("findOneAndUpdate", async function (next) {
+    if (!isSoftDeleteUpdate(this.getUpdate())) return next();
+
+    const post = await this.model.findOne(this.getFilter()).select("_id");
+    if (post) {
+        await Comment.updateMany(
+            { postId: post._id, isDeleted: { $ne: true } },
+            { $set: { isDeleted: true, deletedAt: getSoftDeletedAt(this.getUpdate()) } },
+        );
+    }
+
+    next();
+});
+
+postSchema.pre("deleteOne", { query: true, document: false }, async function (next) {
     const filter = typeof this.getFilter == "function" ? this.getFilter() : {};
     await Comment.deleteMany({ postId: filter._id });
+    next();
 });

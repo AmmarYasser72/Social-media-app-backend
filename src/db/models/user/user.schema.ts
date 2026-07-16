@@ -1,5 +1,53 @@
 import { Schema } from "mongoose";
 import { UserProvider, UserGender, UserRole, IUser } from "../../../shared";
+import { getSoftDeletedAt, isSoftDeleteUpdate } from "../common";
+
+const getRegisteredModel = (query: any, modelName: string) => query.model.db.models[modelName];
+
+const cleanupUserReferences = async (query: any, userId: unknown) => {
+    await query.model.updateMany({}, { $pull: { friends: userId, blocked: userId } });
+
+    const Request = getRegisteredModel(query, "Request");
+    if (Request) await Request.deleteMany({ $or: [{ sender: userId }, { receiver: userId }] });
+};
+
+const softDeleteUserChildren = async (query: any, userId: unknown, deletedAt: Date) => {
+    const Post = getRegisteredModel(query, "Post");
+    const Comment = getRegisteredModel(query, "Comment");
+
+    if (Post) {
+        const posts = await Post.find({ userId, isDeleted: { $ne: true } }).select("_id");
+        for (const post of posts) {
+            await Post.findOneAndUpdate({ _id: post._id }, { $set: { isDeleted: true, deletedAt } });
+        }
+    }
+
+    if (Comment) {
+        const comments = await Comment.find({ userId, isDeleted: { $ne: true } }).select("_id");
+        for (const comment of comments) {
+            await Comment.findOneAndUpdate({ _id: comment._id }, { $set: { isDeleted: true, deletedAt } });
+        }
+    }
+};
+
+const hardDeleteUserChildren = async (query: any, userId: unknown) => {
+    const Post = getRegisteredModel(query, "Post");
+    const Comment = getRegisteredModel(query, "Comment");
+
+    if (Post) {
+        const posts = await Post.find({ userId }).select("_id");
+        for (const post of posts) {
+            await Post.deleteOne({ _id: post._id });
+        }
+    }
+
+    if (Comment) {
+        const comments = await Comment.find({ userId }).select("_id");
+        for (const comment of comments) {
+            await Comment.deleteOne({ _id: comment._id });
+        }
+    }
+};
 
 export const userSchema = new Schema<IUser>(
     {
@@ -87,4 +135,28 @@ userSchema.virtual("username").set(function(value) {
         return this.firstName;
     }
     return `${this.firstName} ${this.lastName}`;
+});
+
+userSchema.pre("findOneAndUpdate", async function (next) {
+    if (!isSoftDeleteUpdate(this.getUpdate())) return next();
+
+    const user = await this.model.findOne(this.getFilter()).select("_id");
+    if (user) {
+        const deletedAt = getSoftDeletedAt(this.getUpdate());
+        await softDeleteUserChildren(this, user._id, deletedAt);
+        await cleanupUserReferences(this, user._id);
+    }
+
+    next();
+});
+
+userSchema.pre("deleteOne", { query: true, document: false }, async function (next) {
+    const filter = typeof this.getFilter == "function" ? this.getFilter() : {};
+    const user = await this.model.findOne(filter).select("_id");
+    if (user) {
+        await hardDeleteUserChildren(this, user._id);
+        await cleanupUserReferences(this, user._id);
+    }
+
+    next();
 });
