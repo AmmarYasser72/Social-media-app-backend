@@ -14,6 +14,7 @@ router.post("/", isAuthenticated, validation(createPostSchema), PostController.c
 router.patch("/reaction/:postId", isAuthenticated, validation(postReactionSchema), PostController.toggleReaction);
 router.get("/:postId", validation(postIdParamSchema), PostController.getPost);
 router.put("/:postId", isAuthenticated, validation({ ...postIdParamSchema, ...updatePostSchema }), PostController.updatePost);
+router.delete("/:postId/hard", isAuthenticated, validation(postIdParamSchema), PostController.hardDeletePost);
 router.delete("/:postId", isAuthenticated, validation(postIdParamSchema), PostController.deletePost);
 router.use("/:postId/comment", validation(postIdParamSchema), commentRouter);
 

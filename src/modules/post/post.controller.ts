@@ -63,8 +63,15 @@ class PostController {
     /********************************* Delete Post *********************************/
     deletePost = async (req: Request, res: Response) => {
         const id: string = req.params.postId!;
-        await PostService.deletePost(id, req.user!._id.toString());
+        await PostService.deletePost(id, req.user!);
         return res.status(200).json({ message: "Post deleted successfully" });
+    };
+
+    /********************************* Hard Delete Post *********************************/
+    hardDeletePost = async (req: Request, res: Response) => {
+        const id: string = req.params.postId!;
+        await PostService.hardDeletePost(id, req.user!);
+        return res.status(200).json({ message: "Post hard deleted successfully" });
     };
 }
 

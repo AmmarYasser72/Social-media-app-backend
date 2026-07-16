@@ -165,7 +165,7 @@ class PostService {
     };
 
     /********************************* Delete Post *********************************/
-    deletePost = async (postId: string, userId: string) => {
+    deletePost = async (postId: string, user: IUser) => {
         // Validate post id
         if (!Types.ObjectId.isValid(postId)) throw new BadRequestException("Invalid post id");
 
@@ -174,9 +174,21 @@ class PostService {
         if (!post) throw new NotFoundException("Post not found");
 
         // Check if the user is the owner of the post
-        if (post.userId.toString() !== userId.toString()) throw new UnauthorizedException("You are not authorized to delete this post");
+        if (post.userId.toString() !== user._id.toString() && user.role !== UserRole.admin) throw new UnauthorizedException("You are not authorized to delete this post");
 
-        // Delete the post
+        // Soft delete the post
+        await this._postRepository.updateById(new Types.ObjectId(postId), { $set: { isDeleted: true, deletedAt: new Date() } });
+    };
+
+    /********************************* Hard Delete Post *********************************/
+    hardDeletePost = async (postId: string, user: IUser) => {
+        if (!Types.ObjectId.isValid(postId)) throw new BadRequestException("Invalid post id");
+
+        const post = await this._postRepository.exists({ _id: postId });
+        if (!post) throw new NotFoundException("Post not found");
+
+        if (post.userId.toString() !== user._id.toString() && user.role !== UserRole.admin) throw new UnauthorizedException("You are not authorized to delete this post");
+
         await this._postRepository.deleteById(new Types.ObjectId(postId));
     };
 }

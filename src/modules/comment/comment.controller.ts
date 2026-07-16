@@ -45,6 +45,12 @@ class CommentController {
         await CommentService.deleteComment(id, req.user!);
         res.status(200).json({ message: "Comment deleted successfully" });
     };
+    /********************************* Hard Delete Comment *********************************/
+    hardDeleteComment = async (req: Request, res: Response) => {
+        const id: string = req.params.id!;
+        await CommentService.hardDeleteComment(id, req.user!);
+        res.status(200).json({ message: "Comment hard deleted successfully" });
+    };
 }
 
 export default new CommentController();

@@ -67,6 +67,23 @@ class UserService {
         return user;
     };
 
+    /********************************* Delete Profile *********************************/
+    deleteProfile = async (userId: ObjectId) => {
+        await this._userRepository.updateById(new Types.ObjectId(userId.toString()), {
+            $set: { isDeleted: true, deletedAt: new Date() },
+        });
+    };
+
+    /********************************* Hard Delete User *********************************/
+    hardDeleteUser = async (userId: string) => {
+        if (!Types.ObjectId.isValid(userId)) throw new BadRequestException("Invalid user ID");
+
+        const user = await this._userRepository.exists({ _id: userId });
+        if (!user) throw new NotFoundException("User not found");
+
+        await this._userRepository.deleteById(new Types.ObjectId(userId));
+    };
+
     /********************************* Add Friend *********************************/
     sendFriendRequest = async (userId: ObjectId, friendId: string) => {
         // Validate friend id

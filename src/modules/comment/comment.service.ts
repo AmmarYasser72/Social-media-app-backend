@@ -124,7 +124,18 @@ class CommentService {
         // Check if user is authorized to delete the comment
         if (comment.userId.toString() !== user._id.toString() && user.role !== UserRole.admin) throw new UnauthorizedException("You are not authorized to delete this comment");
 
-        // Delete comment from DB
+        // Soft delete comment from DB
+        await this._commentRepository.updateById(new Types.ObjectId(id), { $set: { isDeleted: true, deletedAt: new Date() } });
+    };
+    /********************************* Hard Delete Comment *********************************/
+    hardDeleteComment = async (id: string, user: IUser) => {
+        if (!Types.ObjectId.isValid(id)) throw new BadRequestException("Invalid comment id");
+
+        const comment = await this._commentRepository.exists({ _id: id });
+        if (!comment) throw new NotFoundException("Comment not found");
+
+        if (comment.userId.toString() !== user._id.toString() && user.role !== UserRole.admin) throw new UnauthorizedException("You are not authorized to delete this comment");
+
         await this._commentRepository.deleteById(new Types.ObjectId(id));
     };
 }
